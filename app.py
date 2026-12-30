@@ -51,6 +51,10 @@ def register():
             flash("Email and password are required.", "error")
             return render_template("register.html")
 
+        if len(password) < 8:
+            flash("Password must be at least 8 characters long.", "error")
+            return render_template("register.html")
+
         with get_connection() as conn:
             existing = conn.execute(
                 "SELECT id FROM users WHERE email = ?", (email,)
@@ -124,9 +128,16 @@ def dashboard():
 
     with get_connection() as conn:
         lists = conn.execute(
-            "SELECT id, title FROM lists WHERE user_id = ? ORDER BY id ASC",
-            (user_id,),
-        ).fetchall()
+                  """
+                    SELECT lists.id, lists.title, COUNT(todos.id) AS open_count
+                    FROM lists
+                    LEFT JOIN todos ON todos.list_id = lists.id AND todos.is_done = 0
+                    WHERE lists.user_id = ?
+                    GROUP BY lists.id, lists.title
+                    ORDER BY lists.id ASC
+                 """,
+                (user_id,),
+            ).fetchall()
 
         active_list = None
         if lists:
