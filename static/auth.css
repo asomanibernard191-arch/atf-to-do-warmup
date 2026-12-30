@@ -88,7 +88,7 @@
   margin: auto;
 }
 
-.password-toggle[aria-pressed="false"] .eye-slash {
+.password-toggle[aria-pressed="true"] .eye-slash {
   display: none;
 }
 
