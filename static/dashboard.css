@@ -1,4 +1,3 @@
-/* Dashboard: stacked on small screens, sidebar and content on large ones */
 .app {
   --line: #E4E0F2;
   --tint: #F6F4FC;
@@ -26,7 +25,6 @@
   white-space: nowrap;
 }
 
-/* Header */
 .app-header {
   display: flex;
   align-items: center;
@@ -37,7 +35,6 @@
   background: var(--primary);
 }
 
-/* Account menu */
 .account-button {
   display: flex;
   align-items: center;
@@ -70,7 +67,7 @@
   border-radius: 50%;
 }
 
-/* Absolute, so the menu scrolls away with the header */
+/* Popovers default to position: fixed, which leaves the menu floating when the header scrolls away */
 .account-menu {
   position: absolute;
   inset: 3.875rem 1.25rem auto auto;
@@ -123,7 +120,6 @@
   background: var(--tint-strong);
 }
 
-/* Buttons */
 .btn-secondary {
   color: var(--primary-dark);
   background: var(--tint-strong);
@@ -164,7 +160,6 @@
   flex: none;
 }
 
-/* One-line forms */
 .inline-form {
   display: flex;
   gap: 0.5rem;
@@ -179,7 +174,6 @@
   flex: none;
 }
 
-/* Sidebar */
 .sidebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -234,7 +228,6 @@
   font-weight: 400;
 }
 
-/* Active list */
 .content {
   width: 100%;
   max-width: 52rem;
@@ -282,7 +275,6 @@
   color: var(--muted);
 }
 
-/* Items */
 .todo-list {
   margin: 0;
   padding: 0;
@@ -300,7 +292,7 @@
   border-top: 1px solid var(--line);
 }
 
-/* On small screens the actions sit below the text, lined up with it */
+/* 2.625rem lines "Edit" up with the item text: .toggle padding + circle + gap, minus .btn-quiet padding */
 .todo .actions {
   margin: -0.375rem 0 0 2.625rem;
 }
@@ -322,7 +314,6 @@
   }
 }
 
-/* The circle and the text are one button, so either can be clicked */
 .toggle {
   display: flex;
   align-items: start;
@@ -376,7 +367,6 @@
   border-color: var(--accent);
 }
 
-/* Rename, edit and delete dialogs */
 .dialog {
   width: min(26rem, calc(100% - 2.5rem));
   padding: 1.5rem;
