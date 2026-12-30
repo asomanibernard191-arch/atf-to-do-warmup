@@ -19,10 +19,9 @@
     </form>
   </div>
 
-  {# The URL is hard-coded because url_for() breaks the page until app.py has an edit route #}
   <div class="dialog" id="edit-todo-{{ todo.id }}" popover role="dialog" aria-labelledby="edit-todo-heading-{{ todo.id }}">
     <h2 id="edit-todo-heading-{{ todo.id }}">Edit item</h2>
-    <form method="post" action="/todos/{{ todo.id }}/edit" data-action="edit-todo" data-id="{{ todo.id }}">
+    <form method="post" action="{{ url_for('edit_todo', todo_id=todo.id) }}" data-action="edit-todo" data-id="{{ todo.id }}">
       <label for="edit-todo-title-{{ todo.id }}">Item text</label>
       <input type="text" id="edit-todo-title-{{ todo.id }}" name="title" value="{{ todo.title }}" autocomplete="off" required autofocus>
       <div class="dialog-actions">
@@ -130,10 +129,9 @@
     </ul>
     {% endif %}
 
-    {# Rename and delete URLs are hard-coded for the same reason as the item edit form #}
     <div class="dialog" id="rename-list" popover role="dialog" aria-labelledby="rename-list-heading">
       <h2 id="rename-list-heading">Rename list</h2>
-      <form method="post" action="/lists/{{ active_list.id }}/rename" data-action="rename-list" data-id="{{ active_list.id }}">
+      <form method="post" action="{{ url_for('rename_list', list_id=active_list.id) }}" data-action="rename-list" data-id="{{ active_list.id }}">
         <label for="rename-list-title">List name</label>
         <input type="text" id="rename-list-title" name="title" value="{{ active_list.title }}" autocomplete="off" required autofocus>
         <div class="dialog-actions">
@@ -146,7 +144,7 @@
     <div class="dialog" id="delete-list" popover role="dialog" aria-labelledby="delete-list-heading">
       <h2 id="delete-list-heading">Delete this list?</h2>
       <p><strong>{{ active_list.title }}</strong> and all of its items will be permanently deleted.</p>
-      <form method="post" action="/lists/{{ active_list.id }}/delete" data-action="delete-list" data-id="{{ active_list.id }}">
+      <form method="post" action="{{ url_for('delete_list', list_id=active_list.id) }}" data-action="delete-list" data-id="{{ active_list.id }}">
         <div class="dialog-actions">
           <button type="button" class="btn-secondary" popovertarget="delete-list" popovertargetaction="hide" autofocus>Cancel</button>
           <button type="submit" class="btn-danger">Delete list</button>
