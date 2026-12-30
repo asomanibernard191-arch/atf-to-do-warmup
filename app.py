@@ -247,5 +247,87 @@ def delete_todo(todo_id: int):
         return redirect(url_for("dashboard", list_id=todo["list_id"]))
 
 
+@app.route("/lists/<int:list_id>/rename", methods=["POST"])
+@login_required
+def rename_list(list_id: int):
+    title = request.form.get("title", "").strip()
+    user_id = session["user_id"]
+    if not title:
+        flash("List title cannot be empty.", "error")
+        return redirect(url_for("dashboard", list_id=list_id))
+
+    with get_connection() as conn:
+        owned = conn.execute(
+            "SELECT id FROM lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id),
+        ).fetchone()
+        if owned is None:
+            flash("List not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        conn.execute(
+            "UPDATE lists SET title = ? WHERE id = ? AND user_id = ?",
+            (title, list_id, user_id),
+        )
+
+    flash("List renamed.", "success")
+    return redirect(url_for("dashboard", list_id=list_id))
+
+
+@app.route("/lists/<int:list_id>/delete", methods=["POST"])
+@login_required
+def delete_list(list_id: int):
+    user_id = session["user_id"]
+    with get_connection() as conn:
+        owned = conn.execute(
+            "SELECT id FROM lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id),
+        ).fetchone()
+        if owned is None:
+            flash("List not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        # Delete child todos first in case foreign keys aren't ON DELETE CASCADE
+        conn.execute(
+            "DELETE FROM todos WHERE list_id = ? AND user_id = ?",
+            (list_id, user_id),
+        )
+        conn.execute(
+            "DELETE FROM lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id),
+        )
+
+    flash("List deleted.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/todos/<int:todo_id>/edit", methods=["POST"])
+@login_required
+def edit_todo(todo_id: int):
+    title = request.form.get("title", "").strip()
+    user_id = session["user_id"]
+
+    with get_connection() as conn:
+        todo = conn.execute(
+            "SELECT id, list_id FROM todos WHERE id = ? AND user_id = ?",
+            (todo_id, user_id),
+        ).fetchone()
+        if todo is None:
+            flash("Task not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        if not title:
+            flash("Task title cannot be empty.", "error")
+            return redirect(url_for("dashboard", list_id=todo["list_id"]))
+
+        conn.execute(
+            "UPDATE todos SET title = ? WHERE id = ? AND user_id = ?",
+            (title, todo_id, user_id),
+        )
+
+    flash("Task updated.", "success")
+    return redirect(url_for("dashboard", list_id=todo["list_id"]))
+
+
 if __name__ == "__main__":
     app.run(debug=True)
