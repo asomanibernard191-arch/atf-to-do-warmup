@@ -1,7 +1,10 @@
 import { ApiError } from "./api/client.js";
 import { createList, deleteList, renameList } from "./api/lists.js";
 import { createTodo, deleteTodo, editTodo, toggleTodo } from "./api/todos.js";
-import { renderPage, showError } from "./view.js";
+import { keepListsScroll, renderPage, setUpListsDrawer, showError } from "./view.js";
+
+keepListsScroll();
+setUpListsDrawer();
 
 // Swapping regions drops keyboard focus, so each action picks where it lands next
 const actions = {
