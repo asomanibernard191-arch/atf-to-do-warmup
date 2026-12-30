@@ -16,9 +16,9 @@ export async function post(path, fields = {}) {
     throw new ApiError("Could not reach the server. Check your connection and try again.");
   }
 
-  // Deleted lists and items redirect with a flash message, so a 404 means app.py lacks the route
+  // Surface a clear message when a requested source or route is not found
   if (response.status === 404) {
-    throw new ApiError("This action is not available yet.");
+    throw new ApiError("That item or list could not be found.");
   }
   if (!response.ok) {
     throw new ApiError("Something went wrong on the server. Please try again.");
