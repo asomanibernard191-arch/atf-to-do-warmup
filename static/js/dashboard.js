@@ -35,8 +35,22 @@ const actions = {
   },
 };
 
+// Fast responses would otherwise replace the button before its spinner can be seen
+const MIN_SPINNER_MS = 300;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 // Every response is a whole page, so one arriving late would undo newer changes on screen
 let queue = Promise.resolve();
+
+// Each response also replaces the forms still waiting in the queue, so their busy state is kept here
+const pending = new Set();
+const keyOf = (form) => `${form.dataset.action}:${form.dataset.id ?? ""}`;
+
+function showPending() {
+  for (const form of document.querySelectorAll("form[data-action]")) {
+    form.ariaBusy = pending.has(keyOf(form)) ? "true" : null;
+  }
+}
 
 document.addEventListener("submit", (event) => {
   const form = event.target;
@@ -44,8 +58,9 @@ document.addEventListener("submit", (event) => {
   if (!action) return;
 
   event.preventDefault();
-  if (form.ariaBusy === "true") return;
-  form.ariaBusy = "true";
+  if (pending.has(keyOf(form))) return;
+  pending.add(keyOf(form));
+  showPending();
 
   const fields = { id: form.dataset.id, ...Object.fromEntries(new FormData(form)) };
   queue = queue.then(() => submit(form, action, fields));
@@ -53,7 +68,7 @@ document.addEventListener("submit", (event) => {
 
 async function submit(form, action, fields) {
   try {
-    const page = await action.send(fields);
+    const [page] = await Promise.all([action.send(fields), wait(MIN_SPINNER_MS)]);
     renderPage(page, {
       action: form.dataset.action,
       title: fields.title,
@@ -64,7 +79,8 @@ async function submit(form, action, fields) {
     form.closest("[popover]")?.hidePopover();
     showError(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
   } finally {
-    form.ariaBusy = null;
+    pending.delete(keyOf(form));
+    showPending();
   }
 }
 

@@ -1,4 +1,5 @@
 {% extends "auth_layout.html" %}
+{% from "_password_field.html" import password_field %}
 
 {% block title %}Create account{% endblock %}
 {% block heading %}Create your account{% endblock %}
@@ -9,8 +10,7 @@
   <label for="email">Email</label>
   <input type="email" id="email" name="email" value="{{ request.form.get('email', '') }}" autocomplete="email" required>
 
-  <label for="password">Password</label>
-  <input type="password" id="password" name="password" autocomplete="new-password" required>
+  {{ password_field("new-password") }}
 
   <button type="submit">Create account</button>
 </form>

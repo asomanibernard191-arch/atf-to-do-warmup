@@ -78,6 +78,43 @@ button:hover {
   outline-offset: 2px;
 }
 
+/* The label turns invisible but keeps its space, so the button does not change size.
+   text-fill-color leaves currentColor alone, so the spinner matches each button's text. */
+[aria-busy="true"] button[type="submit"] {
+  position: relative;
+  cursor: progress;
+}
+
+[aria-busy="true"] button[type="submit"]:not(.toggle) {
+  -webkit-text-fill-color: transparent;
+}
+
+[aria-busy="true"] button[type="submit"]:not(.toggle)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy="true"] button[type="submit"]::before,
+  [aria-busy="true"] button[type="submit"]::after {
+    animation-duration: 2.5s !important;
+  }
+}
+
 .alert {
   margin: 0 0 1.25rem;
   padding: 0.75rem 0.875rem;

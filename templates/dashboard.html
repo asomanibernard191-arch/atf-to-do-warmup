@@ -4,6 +4,23 @@
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">{% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}
 
+{# The message goes in the {% call %} body #}
+{% macro confirm_delete(dialog_id, heading, url, action, item_id, keep_label, delete_label) %}
+<div class="dialog dialog-confirm" id="{{ dialog_id }}" popover role="alertdialog" aria-labelledby="{{ dialog_id }}-heading" aria-describedby="{{ dialog_id }}-message">
+  <span class="dialog-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+  </span>
+  <h2 id="{{ dialog_id }}-heading">{{ heading }}</h2>
+  <p id="{{ dialog_id }}-message">{{ caller() }}</p>
+  <form method="post" action="{{ url }}" data-action="{{ action }}" data-id="{{ item_id }}">
+    <div class="dialog-actions">
+      <button type="button" class="btn-secondary" popovertarget="{{ dialog_id }}" popovertargetaction="hide" autofocus>{{ keep_label }}</button>
+      <button type="submit" class="btn-danger">{{ delete_label }}</button>
+    </div>
+  </form>
+</div>
+{% endmacro %}
+
 {% macro todo_row(todo) %}
 <li class="todo{% if todo.is_done %} is-done{% endif %}">
   <form class="todo-toggle" method="post" action="{{ url_for('toggle_todo', todo_id=todo.id) }}" data-action="toggle-todo" data-id="{{ todo.id }}">
@@ -14,9 +31,7 @@
 
   <div class="actions">
     <button type="button" class="btn-quiet" popovertarget="edit-todo-{{ todo.id }}" aria-label="Edit: {{ todo.title }}">Edit</button>
-    <form method="post" action="{{ url_for('delete_todo', todo_id=todo.id) }}" data-action="delete-todo" data-id="{{ todo.id }}">
-      <button type="submit" class="btn-quiet btn-quiet-danger" aria-label="Delete: {{ todo.title }}">Delete</button>
-    </form>
+    <button type="button" class="btn-quiet btn-quiet-danger" popovertarget="delete-todo-{{ todo.id }}" aria-label="Delete: {{ todo.title }}">Delete</button>
   </div>
 
   <div class="dialog" id="edit-todo-{{ todo.id }}" popover role="dialog" aria-labelledby="edit-todo-heading-{{ todo.id }}">
@@ -30,6 +45,10 @@
       </div>
     </form>
   </div>
+
+  {% call confirm_delete("delete-todo-" ~ todo.id, "Delete this item?", url_for("delete_todo", todo_id=todo.id), "delete-todo", todo.id, "Keep item", "Delete item") %}
+  <strong>{{ todo.title }}</strong> will be permanently deleted.
+  {% endcall %}
 </li>
 {% endmacro %}
 
@@ -141,16 +160,9 @@
       </form>
     </div>
 
-    <div class="dialog" id="delete-list" popover role="dialog" aria-labelledby="delete-list-heading">
-      <h2 id="delete-list-heading">Delete this list?</h2>
-      <p><strong>{{ active_list.title }}</strong> and all of its items will be permanently deleted.</p>
-      <form method="post" action="{{ url_for('delete_list', list_id=active_list.id) }}" data-action="delete-list" data-id="{{ active_list.id }}">
-        <div class="dialog-actions">
-          <button type="button" class="btn-secondary" popovertarget="delete-list" popovertargetaction="hide" autofocus>Cancel</button>
-          <button type="submit" class="btn-danger">Delete list</button>
-        </div>
-      </form>
-    </div>
+    {% call confirm_delete("delete-list", "Delete this list?", url_for("delete_list", list_id=active_list.id), "delete-list", active_list.id, "Keep list", "Delete list") %}
+    <strong>{{ active_list.title }}</strong> and all of its items will be permanently deleted.
+    {% endcall %}
     {% else %}
     <h1 tabindex="-1">Create your first list</h1>
     <p class="empty">Name a list under “Your lists” and it will open here.</p>
