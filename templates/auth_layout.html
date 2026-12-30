@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">{% endblock %}
+
+{% block body %}
+<div class="auth">
+  <aside class="auth-panel">
+    <p class="brand">ATF To-Do</p>
+    <div class="auth-intro">
+      <p class="auth-tagline">Write it down. Get it done.</p>
+      <ul class="preview" aria-hidden="true">
+        <li class="done">Plan the week</li>
+        <li class="done">Reply to the team</li>
+        <li>Finish the project</li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-form">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="subtitle">{% block subtitle %}{% endblock %}</p>
+
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="alert alert-{{ category }}" role="alert">{{ message }}</p>
+      {% endfor %}
+
+      {% block form %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

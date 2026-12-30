@@ -17,4 +17,5 @@ Seeded demo account (local testing only): reviewer@atf-demo.local / ChangeMe123!
 
 ## Ownership
 - Backend & DB: app.py, init_db.py
-- UI: templates/, static/style.css
+- UI: templates/, static/*.css
+- Integration: static/js/ (endpoint URLs and field names live in static/js/api/)
