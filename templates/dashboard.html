@@ -4,6 +4,41 @@
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">{% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}
 
+{% macro icon(name, size=20) %}
+{%- set paths = {
+  "edit": "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  "delete": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  "lists": "M4 6h16M4 12h16M4 18h16",
+  "close": "M6 6l12 12M18 6L6 18",
+} -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{# Small screens show the icon, wider ones the text #}
+{% macro quiet_button(kind, text, target, label) %}
+<button type="button" class="btn-quiet{% if kind == 'delete' %} btn-quiet-danger{% endif %}" popovertarget="{{ target }}" aria-label="{{ label }}">
+  {{ icon(kind) }}
+  <span class="btn-text">{{ text }}</span>
+</button>
+{% endmacro %}
+
+{# The message goes in the {% call %} body #}
+{% macro confirm_delete(dialog_id, heading, url, action, item_id, keep_label, delete_label) %}
+<div class="dialog dialog-confirm" id="{{ dialog_id }}" popover role="alertdialog" aria-labelledby="{{ dialog_id }}-heading" aria-describedby="{{ dialog_id }}-message">
+  <span class="dialog-icon" aria-hidden="true">
+    {{ icon("delete", 26) }}
+  </span>
+  <h2 id="{{ dialog_id }}-heading">{{ heading }}</h2>
+  <p id="{{ dialog_id }}-message">{{ caller() }}</p>
+  <form method="post" action="{{ url }}" data-action="{{ action }}" data-id="{{ item_id }}">
+    <div class="dialog-actions">
+      <button type="button" class="btn-secondary" popovertarget="{{ dialog_id }}" popovertargetaction="hide" autofocus>{{ keep_label }}</button>
+      <button type="submit" class="btn-danger">{{ delete_label }}</button>
+    </div>
+  </form>
+</div>
+{% endmacro %}
+
 {% macro todo_row(todo) %}
 <li class="todo{% if todo.is_done %} is-done{% endif %}">
   <form class="todo-toggle" method="post" action="{{ url_for('toggle_todo', todo_id=todo.id) }}" data-action="toggle-todo" data-id="{{ todo.id }}">
@@ -13,16 +48,13 @@
   </form>
 
   <div class="actions">
-    <button type="button" class="btn-quiet" popovertarget="edit-todo-{{ todo.id }}" aria-label="Edit: {{ todo.title }}">Edit</button>
-    <form method="post" action="{{ url_for('delete_todo', todo_id=todo.id) }}" data-action="delete-todo" data-id="{{ todo.id }}">
-      <button type="submit" class="btn-quiet btn-quiet-danger" aria-label="Delete: {{ todo.title }}">Delete</button>
-    </form>
+    {{ quiet_button("edit", "Edit", "edit-todo-" ~ todo.id, "Edit: " ~ todo.title) }}
+    {{ quiet_button("delete", "Delete", "delete-todo-" ~ todo.id, "Delete: " ~ todo.title) }}
   </div>
 
-  {# The URL is hard-coded because url_for() breaks the page until app.py has an edit route #}
   <div class="dialog" id="edit-todo-{{ todo.id }}" popover role="dialog" aria-labelledby="edit-todo-heading-{{ todo.id }}">
     <h2 id="edit-todo-heading-{{ todo.id }}">Edit item</h2>
-    <form method="post" action="/todos/{{ todo.id }}/edit" data-action="edit-todo" data-id="{{ todo.id }}">
+    <form method="post" action="{{ url_for('edit_todo', todo_id=todo.id) }}" data-action="edit-todo" data-id="{{ todo.id }}">
       <label for="edit-todo-title-{{ todo.id }}">Item text</label>
       <input type="text" id="edit-todo-title-{{ todo.id }}" name="title" value="{{ todo.title }}" autocomplete="off" required autofocus>
       <div class="dialog-actions">
@@ -31,12 +63,20 @@
       </div>
     </form>
   </div>
+
+  {% call confirm_delete("delete-todo-" ~ todo.id, "Delete this item?", url_for("delete_todo", todo_id=todo.id), "delete-todo", todo.id, "Keep item", "Delete item") %}
+  <strong>{{ todo.title }}</strong> will be permanently deleted.
+  {% endcall %}
 </li>
 {% endmacro %}
 
 {% block body %}
 <div class="app">
   <header class="app-header">
+    <button type="button" class="lists-button" popovertarget="lists-panel">
+      {{ icon("lists") }}
+      Lists
+    </button>
     <p class="brand">ATF To-Do</p>
     <div class="account">
       <button type="button" class="account-button" popovertarget="account-menu" aria-label="Account">
@@ -56,11 +96,21 @@
     </div>
   </header>
 
-  <aside class="sidebar" data-region="sidebar">
-    <h2>Your lists</h2>
+  {# A drawer on small screens, a fixed column on wide ones #}
+  <aside class="sidebar" id="lists-panel" data-region="sidebar" popover>
+    <div class="sidebar-header">
+      <h2>Your lists</h2>
+      <button type="button" class="btn-quiet drawer-close" popovertarget="lists-panel" popovertargetaction="hide" aria-label="Close lists">{{ icon("close") }}</button>
+    </div>
+
+    <form class="inline-form" method="post" action="{{ url_for('create_list') }}" data-action="create-list">
+      <label class="visually-hidden" for="new-list-title">New list name</label>
+      <input type="text" id="new-list-title" name="title" placeholder="New list name" autocomplete="off" required>
+      <button type="submit" class="btn-secondary">Create</button>
+    </form>
 
     {% if lists %}
-    <nav aria-label="Your lists">
+    <nav class="list-scroller" aria-label="Your lists">
       <ul class="list-nav">
         {% for lst in lists %}
         {% set is_active = active_list and lst.id == active_list.id %}
@@ -78,12 +128,6 @@
       </ul>
     </nav>
     {% endif %}
-
-    <form class="inline-form" method="post" action="{{ url_for('create_list') }}" data-action="create-list">
-      <label class="visually-hidden" for="new-list-title">New list name</label>
-      <input type="text" id="new-list-title" name="title" placeholder="New list name" autocomplete="off" required>
-      <button type="submit" class="btn-secondary">Create</button>
-    </form>
   </aside>
 
   <main class="content" data-region="content">
@@ -98,8 +142,8 @@
         <p class="open-summary">{{ open_count }} open {{ "item" if open_count == 1 else "items" }}</p>
       </div>
       <div class="actions">
-        <button type="button" class="btn-quiet" popovertarget="rename-list">Rename</button>
-        <button type="button" class="btn-quiet btn-quiet-danger" popovertarget="delete-list">Delete list</button>
+        {{ quiet_button("edit", "Rename", "rename-list", "Rename list") }}
+        {{ quiet_button("delete", "Delete list", "delete-list", "Delete list") }}
       </div>
     </div>
 
@@ -130,10 +174,9 @@
     </ul>
     {% endif %}
 
-    {# Rename and delete URLs are hard-coded for the same reason as the item edit form #}
     <div class="dialog" id="rename-list" popover role="dialog" aria-labelledby="rename-list-heading">
       <h2 id="rename-list-heading">Rename list</h2>
-      <form method="post" action="/lists/{{ active_list.id }}/rename" data-action="rename-list" data-id="{{ active_list.id }}">
+      <form method="post" action="{{ url_for('rename_list', list_id=active_list.id) }}" data-action="rename-list" data-id="{{ active_list.id }}">
         <label for="rename-list-title">List name</label>
         <input type="text" id="rename-list-title" name="title" value="{{ active_list.title }}" autocomplete="off" required autofocus>
         <div class="dialog-actions">
@@ -143,19 +186,13 @@
       </form>
     </div>
 
-    <div class="dialog" id="delete-list" popover role="dialog" aria-labelledby="delete-list-heading">
-      <h2 id="delete-list-heading">Delete this list?</h2>
-      <p><strong>{{ active_list.title }}</strong> and all of its items will be permanently deleted.</p>
-      <form method="post" action="/lists/{{ active_list.id }}/delete" data-action="delete-list" data-id="{{ active_list.id }}">
-        <div class="dialog-actions">
-          <button type="button" class="btn-secondary" popovertarget="delete-list" popovertargetaction="hide" autofocus>Cancel</button>
-          <button type="submit" class="btn-danger">Delete list</button>
-        </div>
-      </form>
-    </div>
+    {% call confirm_delete("delete-list", "Delete this list?", url_for("delete_list", list_id=active_list.id), "delete-list", active_list.id, "Keep list", "Delete list") %}
+    <strong>{{ active_list.title }}</strong> and all of its items will be permanently deleted.
+    {% endcall %}
     {% else %}
     <h1 tabindex="-1">Create your first list</h1>
     <p class="empty">Name a list under “Your lists” and it will open here.</p>
+    <button type="button" class="open-lists" popovertarget="lists-panel">Create a list</button>
     {% endif %}
   </main>
 </div>

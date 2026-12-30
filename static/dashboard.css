@@ -1,3 +1,9 @@
+:root {
+  --header-height: 3.75rem;
+  --add-item-height: 4.5rem;
+  scroll-padding-top: calc(var(--header-height) + var(--add-item-height));
+}
+
 .app {
   --line: #E4E0F2;
   --tint: #F6F4FC;
@@ -6,7 +12,7 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto 1fr;
   background: var(--tint);
 }
 
@@ -26,13 +32,29 @@
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
+  gap: 0.75rem;
+  height: var(--header-height);
+  padding: 0 1rem;
   color: #FFFFFF;
   background: var(--primary);
+}
+
+.lists-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  background: var(--primary-dark);
+}
+
+.lists-button:focus-visible {
+  outline-color: #FFFFFF;
 }
 
 .account-button {
@@ -67,10 +89,8 @@
   border-radius: 50%;
 }
 
-/* Popovers default to position: fixed, which leaves the menu floating when the header scrolls away */
 .account-menu {
-  position: absolute;
-  inset: 3.875rem 1.25rem auto auto;
+  inset: calc(var(--header-height) - 0.375rem) 1rem auto auto;
   width: max-content;
   min-width: 14rem;
   max-width: min(20rem, calc(100% - 2.5rem));
@@ -145,6 +165,30 @@
   background: transparent;
 }
 
+.icon {
+  display: block;
+  flex: none;
+}
+
+@media (width < 36rem) {
+  .btn-quiet {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .btn-text {
+    display: none;
+  }
+}
+
+@media (width >= 36rem) {
+  .btn-quiet:has(.btn-text) .icon {
+    display: none;
+  }
+}
+
 .btn-quiet:hover {
   color: var(--primary-dark);
   background: var(--tint-strong);
@@ -178,17 +222,64 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 0.75rem;
-  padding: 1.25rem;
+  margin: 0;
+  color: var(--ink);
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border: 0;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (width < 56rem) {
+  .sidebar {
+    inset: 0 auto 0 0;
+    width: min(20rem, calc(100% - 3.5rem));
+    height: 100dvh;
+    padding: 0.5rem 1.25rem 1rem;
+    box-shadow: 0 0 2rem rgb(33 28 64 / 0.3);
+  }
+
+  .sidebar:not(:popover-open) {
+    display: none;
+  }
+
+  .sidebar::backdrop {
+    background: rgb(33 28 64 / 0.5);
+  }
+
+  .drawer-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    margin-right: -0.75rem;
+    padding: 0;
+  }
+
+  /* The page behind the drawer should not scroll with it */
+  :root:has(.sidebar:popover-open) {
+    overflow: hidden;
+  }
+}
+
+.list-scroller {
+  position: relative;
+  margin: 0 -0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .list-nav {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
-  margin: 0 -0.75rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -204,6 +295,11 @@
   color: var(--ink);
   text-decoration: none;
   border-radius: 0.5rem;
+}
+
+/* .list-scroller would clip an outline drawn outside the link */
+.list-link:focus-visible {
+  outline-offset: -2px;
 }
 
 .list-link:hover {
@@ -232,15 +328,14 @@
   width: 100%;
   max-width: 52rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 1rem 1rem 3rem;
 }
 
 .content-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: start;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem;
 }
 
 .content-title {
@@ -251,10 +346,6 @@
   overflow-wrap: anywhere;
 }
 
-.content-header .actions {
-  margin-left: -0.625rem;
-}
-
 .open-summary {
   margin: 0.25rem 0 0;
   color: var(--muted);
@@ -262,6 +353,22 @@
 
 .add-item {
   margin: 1.25rem 0;
+}
+
+/* Skipped on short screens, such as a phone on its side, where it would cover too many items */
+@media (width < 56rem) and (height >= 30rem) {
+  .add-item {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 1;
+    margin: 0.25rem -1rem;
+    padding: 0.75rem 1rem;
+    background: var(--tint);
+  }
+}
+
+.open-lists {
+  margin-top: 1.25rem;
 }
 
 .empty {
@@ -285,32 +392,24 @@
 }
 
 .todo {
-  padding: 0.375rem 0.5rem 0.375rem 0;
+  display: flex;
+  align-items: start;
+  padding: 0.375rem 0.25rem 0.375rem 0;
+}
+
+.todo-toggle {
+  flex: 1;
+  min-width: 0;
 }
 
 .todo + .todo {
   border-top: 1px solid var(--line);
 }
 
-/* 2.625rem lines "Edit" up with the item text: .toggle padding + circle + gap, minus .btn-quiet padding */
-.todo .actions {
-  margin: -0.375rem 0 0 2.625rem;
-}
-
-@media (min-width: 36rem) {
+@media (width >= 36rem) {
   .todo {
-    display: flex;
-    align-items: start;
     gap: 0.5rem;
-  }
-
-  .todo-toggle {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .todo .actions {
-    margin: 0;
+    padding-right: 0.5rem;
   }
 }
 
@@ -367,6 +466,15 @@
   border-color: var(--accent);
 }
 
+/* The circle itself becomes the spinner, so the item text stays readable */
+[aria-busy="true"] .toggle::before {
+  content: "";
+  background: transparent;
+  border-color: var(--primary);
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
 .dialog {
   width: min(26rem, calc(100% - 2.5rem));
   padding: 1.5rem;
@@ -402,36 +510,108 @@
   margin-top: 1.5rem;
 }
 
-@media (min-width: 56rem) {
+.dialog-confirm {
+  width: min(24rem, calc(100% - 2.5rem));
+  padding: 2rem 1.5rem 1.5rem;
+  text-align: center;
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3rem rgb(33 28 64 / 0.3);
+}
+
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1rem;
+  color: var(--error);
+  background: var(--error-bg);
+  border-radius: 50%;
+}
+
+.dialog-confirm p {
+  color: var(--muted);
+}
+
+.dialog-confirm strong {
+  color: var(--ink);
+}
+
+.dialog-confirm .dialog-actions button {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-confirm:popover-open {
+    animation: dialog-in 0.18s ease-out;
+  }
+
+  .dialog-confirm:popover-open::backdrop,
+  .sidebar:popover-open::backdrop {
+    animation: backdrop-in 0.18s ease-out;
+  }
+
+  .sidebar:popover-open {
+    animation: drawer-in 0.18s ease-out;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.97);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (width >= 56rem) {
+  :root {
+    --header-height: 4.25rem;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+  }
+
   .app {
     grid-template-columns: 19rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
   }
 
   .app-header {
     grid-column: 1 / -1;
-    padding: 0.75rem 1.5rem;
+    padding: 0 1.5rem;
+  }
+
+  .lists-button,
+  .drawer-close,
+  .open-lists {
+    display: none;
   }
 
   .account-menu {
     right: 1.5rem;
   }
 
+  /* Stays in place while the items scroll. The rest undoes the browser's popover styles. */
   .sidebar {
-    padding: 2rem 1.5rem;
+    position: sticky;
+    inset: var(--header-height) auto auto;
+    width: auto;
+    height: calc(100dvh - var(--header-height));
+    padding: 2rem 1.5rem 1rem;
+    overflow: visible;
     border-right: 1px solid var(--line);
-    border-bottom: 0;
   }
 
   .content {
     padding: 2rem 2.5rem 4rem;
-  }
-
-  .content-header {
-    flex-wrap: nowrap;
-  }
-
-  .content-header .actions {
-    margin: 0;
   }
 }
