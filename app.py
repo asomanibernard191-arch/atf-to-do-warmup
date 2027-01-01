@@ -189,75 +189,6 @@ def create_list():
     return redirect(url_for("dashboard", list_id=new_list_id))
 
 
-@app.route("/todos", methods=["POST"])
-@login_required
-def create_todo():
-    list_id = request.form.get("list_id", type=int)
-    title = request.form.get("title", "").strip()
-    user_id = session["user_id"]
-
-    if not list_id or not title:
-        flash("Please choose a list and enter a task.", "error")
-        return redirect(url_for("dashboard", list_id=list_id))
-
-    with get_connection() as conn:
-        owned_list = conn.execute(
-            "SELECT id FROM lists WHERE id = ? AND user_id = ?",
-            (list_id, user_id),
-        ).fetchone()
-        if owned_list is None:
-            flash("List not found.", "error")
-            return redirect(url_for("dashboard"))
-
-        conn.execute(
-            "INSERT INTO todos (list_id, user_id, title, is_done) VALUES (?, ?, ?, 0)",
-            (list_id, user_id, title),
-        )
-
-    return redirect(url_for("dashboard", list_id=list_id))
-
-
-@app.route("/todos/<int:todo_id>/toggle", methods=["POST"])
-@login_required
-def toggle_todo(todo_id: int):
-    user_id = session["user_id"]
-    with get_connection() as conn:
-        todo = conn.execute(
-            "SELECT id, list_id, is_done FROM todos WHERE id = ? AND user_id = ?",
-            (todo_id, user_id),
-        ).fetchone()
-        if todo is None:
-            flash("Task not found.", "error")
-            return redirect(url_for("dashboard"))
-
-        new_state = 0 if todo["is_done"] == 1 else 1
-        conn.execute(
-            "UPDATE todos SET is_done = ? WHERE id = ? AND user_id = ?",
-            (new_state, todo_id, user_id),
-        )
-        return redirect(url_for("dashboard", list_id=todo["list_id"]))
-
-
-@app.route("/todos/<int:todo_id>/delete", methods=["POST"])
-@login_required
-def delete_todo(todo_id: int):
-    user_id = session["user_id"]
-    with get_connection() as conn:
-        todo = conn.execute(
-            "SELECT id, list_id FROM todos WHERE id = ? AND user_id = ?",
-            (todo_id, user_id),
-        ).fetchone()
-        if todo is None:
-            flash("Task not found.", "error")
-            return redirect(url_for("dashboard"))
-
-        conn.execute(
-            "DELETE FROM todos WHERE id = ? AND user_id = ?",
-            (todo_id, user_id),
-        )
-        return redirect(url_for("dashboard", list_id=todo["list_id"]))
-
-
 @app.route("/lists/<int:list_id>/rename", methods=["POST"])
 @login_required
 def rename_list(list_id: int):
@@ -338,6 +269,75 @@ def edit_todo(todo_id: int):
 
     flash("Task updated.", "success")
     return redirect(url_for("dashboard", list_id=todo["list_id"]))
+
+
+@app.route("/todos", methods=["POST"])
+@login_required
+def create_todo():
+    list_id = request.form.get("list_id", type=int)
+    title = request.form.get("title", "").strip()
+    user_id = session["user_id"]
+
+    if not list_id or not title:
+        flash("Please choose a list and enter a task.", "error")
+        return redirect(url_for("dashboard", list_id=list_id))
+
+    with get_connection() as conn:
+        owned_list = conn.execute(
+            "SELECT id FROM lists WHERE id = ? AND user_id = ?",
+            (list_id, user_id),
+        ).fetchone()
+        if owned_list is None:
+            flash("List not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        conn.execute(
+            "INSERT INTO todos (list_id, user_id, title, is_done) VALUES (?, ?, ?, 0)",
+            (list_id, user_id, title),
+        )
+
+    return redirect(url_for("dashboard", list_id=list_id))
+
+
+@app.route("/todos/<int:todo_id>/toggle", methods=["POST"])
+@login_required
+def toggle_todo(todo_id: int):
+    user_id = session["user_id"]
+    with get_connection() as conn:
+        todo = conn.execute(
+            "SELECT id, list_id, is_done FROM todos WHERE id = ? AND user_id = ?",
+            (todo_id, user_id),
+        ).fetchone()
+        if todo is None:
+            flash("Task not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        new_state = 0 if todo["is_done"] == 1 else 1
+        conn.execute(
+            "UPDATE todos SET is_done = ? WHERE id = ? AND user_id = ?",
+            (new_state, todo_id, user_id),
+        )
+        return redirect(url_for("dashboard", list_id=todo["list_id"]))
+
+
+@app.route("/todos/<int:todo_id>/delete", methods=["POST"])
+@login_required
+def delete_todo(todo_id: int):
+    user_id = session["user_id"]
+    with get_connection() as conn:
+        todo = conn.execute(
+            "SELECT id, list_id FROM todos WHERE id = ? AND user_id = ?",
+            (todo_id, user_id),
+        ).fetchone()
+        if todo is None:
+            flash("Task not found.", "error")
+            return redirect(url_for("dashboard"))
+
+        conn.execute(
+            "DELETE FROM todos WHERE id = ? AND user_id = ?",
+            (todo_id, user_id),
+        )
+        return redirect(url_for("dashboard", list_id=todo["list_id"]))
 
 
 if __name__ == "__main__":
